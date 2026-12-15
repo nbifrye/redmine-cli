@@ -5,21 +5,21 @@
 class RedmineCli < Formula
   desc "CLI for interacting with the Redmine REST API"
   homepage "https://github.com/nbifrye/redmine-cli"
-  version "0.2.0"
+  version "0.3.0"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.2.0/redmine-cli_0.2.0_darwin_amd64.tar.gz"
-      sha256 "3eef7f2d904c4fc14ef231353e6b3b59ffcc0662c84e2f70827fecb7637aa652"
+      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.3.0/redmine-cli_0.3.0_darwin_amd64.tar.gz"
+      sha256 "d45288f3eb8c15c0624af011712d61ddf36e6590d56a94deed69d88f787e2ee7"
 
       define_method(:install) do
         bin.install "redmine"
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.2.0/redmine-cli_0.2.0_darwin_arm64.tar.gz"
-      sha256 "d35c93b9c86a1e232201b3ce0a091bb23381e2f04991e30f33a1671820168957"
+      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.3.0/redmine-cli_0.3.0_darwin_arm64.tar.gz"
+      sha256 "7d87540c4f0efc82095ff7570e99ce9e4c4fb30ea8d0d72482ebc3bee6b6a222"
 
       define_method(:install) do
         bin.install "redmine"
@@ -29,15 +29,15 @@ class RedmineCli < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.2.0/redmine-cli_0.2.0_linux_amd64.tar.gz"
-      sha256 "01cb0f7b1812a217c1ca38f2ef09d7ed5ab73ccad20233eef1833d6e904872d7"
+      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.3.0/redmine-cli_0.3.0_linux_amd64.tar.gz"
+      sha256 "7da285523f41e42e5d37960a92f13c9f98a8b8ac41dd05bb4ac5540e3e9f6479"
       define_method(:install) do
         bin.install "redmine"
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.2.0/redmine-cli_0.2.0_linux_arm64.tar.gz"
-      sha256 "4758c6702555e71d63cb19f3942ea1a3772ea28bc263d2eb904ed91ba1e4b924"
+      url "https://github.com/nbifrye/redmine-cli/releases/download/v0.3.0/redmine-cli_0.3.0_linux_arm64.tar.gz"
+      sha256 "d3d585bf392561c3b40abfd4921c62e54be51c3e0359451f9608da4eef8e26ad"
       define_method(:install) do
         bin.install "redmine"
       end
