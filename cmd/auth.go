@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/zalando/go-keyring"
 )
 
 func newAuthCommand() *cobra.Command {
@@ -51,7 +52,11 @@ func newAuthLoginCommand() *cobra.Command {
 				return err
 			}
 			cfg.DefaultHost = host
-			cfg.Hosts[host] = HostConfig{APIKey: apiKey}
+			cfg.Hosts[host] = HostConfig{}
+			if err := keyring.Set(keyringService, host, apiKey); err != nil {
+				fmt.Fprintf(os.Stderr, "warning: failed to save API key to OS keyring: %v; saving it to the config file instead\n", err)
+				cfg.Hosts[host] = HostConfig{APIKey: apiKey}
+			}
 			if err := SaveConfig(cfg); err != nil {
 				return err
 			}

@@ -15,17 +15,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zalando/go-keyring"
 	"gopkg.in/yaml.v3"
 )
 
 type HostConfig struct {
-	APIKey string `yaml:"api_key"`
+	APIKey string `yaml:"api_key,omitempty"`
 }
 
 type Config struct {
 	DefaultHost string                `yaml:"default_host"`
 	Hosts       map[string]HostConfig `yaml:"hosts"`
 }
+
+const keyringService = "redmine-cli"
 
 type Runtime struct {
 	Host    string
@@ -85,6 +88,12 @@ func LoadRuntime(hostFlag, apiKeyFlag string, verbose, debug bool) (*Runtime, er
 	}
 
 	apiKey := firstNonEmpty(apiKeyFlag, os.Getenv("REDMINE_API_KEY"), cfg.Hosts[host].APIKey)
+	if apiKey == "" {
+		apiKey, err = loadAPIKeyFromKeyring(host)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if apiKey == "" {
 		return nil, errors.New("API key is not configured; run `redmine auth login` or set REDMINE_API_KEY")
 	}
@@ -179,6 +188,17 @@ func (r *Runtime) DoJSON(opts RequestOptions) (json.RawMessage, int, error) {
 	}
 
 	return respBody, 0, nil
+}
+
+func loadAPIKeyFromKeyring(host string) (string, error) {
+	apiKey, err := keyring.Get(keyringService, host)
+	if errors.Is(err, keyring.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("failed to read API key from OS keyring: %w; run `redmine auth login` or set REDMINE_API_KEY", err)
+	}
+	return strings.TrimSpace(apiKey), nil
 }
 
 func LoadConfig() (*Config, error) {
