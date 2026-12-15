@@ -30,7 +30,7 @@ redmine auth status   # 現在のホストと認証済みユーザーを表示
 
 ### 設定ファイルと API キーの保存先
 
-`auth login` はホストを `~/.config/redmine-cli/config.yml` に保存し、API キーは OS のセキュア領域（macOS のキーチェーン、Linux の Secret Service、Windows の資格情報マネージャー）に保存します。セキュア領域を利用できない環境では、警告を表示したうえで API キーを設定ファイルに保存します。
+`auth login` はホストを `~/.config/redmine-cli/config.yml` に保存し、API キーは OS のセキュア領域（macOS のキーチェーン・Linux の Secret Service・Windows の資格情報マネージャー）に保存します。セキュア領域を利用できない環境では、警告を表示したうえで API キーを設定ファイルに保存します。
 
 ```yaml
 default_host: https://redmine.example.com
@@ -42,8 +42,8 @@ hosts:
 
 ### 優先順位（高い順）
 
-1. CLI フラグ（`--host`、`--api-key`）
-2. 環境変数（`REDMINE_HOST`、`REDMINE_API_KEY`）
+1. CLI フラグ（`--host`・`--api-key`）
+2. 環境変数（`REDMINE_HOST`・`REDMINE_API_KEY`）
 3. 設定ファイル（`~/.config/redmine-cli/config.yml`）
 4. OS のセキュア領域（API キーのみ）
 
