@@ -11,9 +11,22 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zalando/go-keyring"
 )
 
+func TestMain(m *testing.M) {
+	keyring.MockInit()
+	os.Exit(m.Run())
+}
+
 // --- shared test helpers ---
+
+func withKeyringError(t *testing.T, err error) {
+	t.Helper()
+	keyring.MockInitWithError(err)
+	t.Cleanup(keyring.MockInit)
+}
 
 type errReader struct{}
 
@@ -99,6 +112,46 @@ func TestLoadRuntimePrecedence(t *testing.T) {
 	}
 	if r3.APIKey != "config-key" {
 		t.Fatalf("expected config api key, got: %s", r3.APIKey)
+	}
+}
+
+func TestLoadRuntimeAPIKeyFromKeyring(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("REDMINE_HOST", "https://keyring.example.com")
+	t.Setenv("REDMINE_API_KEY", "")
+	keyring.MockInit()
+	if err := keyring.Set(keyringService, "https://keyring.example.com", "keyring-key"); err != nil {
+		t.Fatal(err)
+	}
+
+	r, err := LoadRuntime("", "", false, false)
+	if err != nil {
+		t.Fatalf("LoadRuntime from keyring failed: %v", err)
+	}
+	if r.APIKey != "keyring-key" {
+		t.Fatalf("expected keyring api key, got: %s", r.APIKey)
+	}
+
+	r2, err := LoadRuntime("", "flag-key", false, false)
+	if err != nil || r2.APIKey != "flag-key" {
+		t.Fatalf("expected flag api key to take precedence over keyring: r=%+v err=%v", r2, err)
+	}
+}
+
+func TestLoadRuntimeKeyringError(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("REDMINE_HOST", "https://keyring.example.com")
+	t.Setenv("REDMINE_API_KEY", "")
+	withKeyringError(t, errors.New("keyring unavailable"))
+
+	_, err := LoadRuntime("", "", false, false)
+	if err == nil || !strings.Contains(err.Error(), "OS keyring") {
+		t.Fatalf("expected keyring error, got: %v", err)
+	}
+
+	r, err := LoadRuntime("", "flag-key", false, false)
+	if err != nil || r.APIKey != "flag-key" {
+		t.Fatalf("expected keyring not to be consulted when api key is given: r=%+v err=%v", r, err)
 	}
 }
 

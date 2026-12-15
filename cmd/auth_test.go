@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zalando/go-keyring"
 )
 
 func TestAuthLoginSuccess(t *testing.T) {
@@ -49,8 +51,54 @@ func TestAuthLoginSuccess(t *testing.T) {
 	if cfg.DefaultHost != "https://redmine.example.com" {
 		t.Errorf("DefaultHost: got %q, want %q", cfg.DefaultHost, "https://redmine.example.com")
 	}
+	if got := cfg.Hosts["https://redmine.example.com"].APIKey; got != "" {
+		t.Errorf("APIKey in config: got %q, want empty", got)
+	}
+	raw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "testkey") {
+		t.Errorf("config file must not contain the API key: %s", raw)
+	}
+	if got, err := keyring.Get(keyringService, "https://redmine.example.com"); err != nil || got != "testkey" {
+		t.Errorf("APIKey in keyring: got %q (err=%v), want %q", got, err, "testkey")
+	}
+}
+
+func TestAuthLoginFallsBackToConfigWhenKeyringFails(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	withKeyringError(t, errors.New("keyring unavailable"))
+
+	stdinOld, stdoutOld, stderrOld := os.Stdin, os.Stdout, os.Stderr
+	rIn, wIn, _ := os.Pipe()
+	_, wOut, _ := os.Pipe()
+	rErr, wErr, _ := os.Pipe()
+	os.Stdin = rIn
+	os.Stdout = wOut
+	os.Stderr = wErr
+	t.Cleanup(func() { os.Stdin = stdinOld; os.Stdout = stdoutOld; os.Stderr = stderrOld })
+
+	_, _ = wIn.WriteString("https://redmine.example.com\ntestkey\n")
+	_ = wIn.Close()
+	if err := newAuthLoginCommand().RunE(newAuthLoginCommand(), nil); err != nil {
+		t.Fatal(err)
+	}
+	_ = wOut.Close()
+	_ = wErr.Close()
+	var stderr bytes.Buffer
+	_, _ = io.Copy(&stderr, rErr)
+	if !strings.Contains(stderr.String(), "failed to save API key to OS keyring") {
+		t.Errorf("expected keyring warning, got: %s", stderr.String())
+	}
+
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got := cfg.Hosts["https://redmine.example.com"].APIKey; got != "testkey" {
-		t.Errorf("APIKey: got %q, want %q", got, "testkey")
+		t.Errorf("APIKey in config: got %q, want %q", got, "testkey")
 	}
 }
 
